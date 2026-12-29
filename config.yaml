@@ -1,0 +1,142 @@
+# Configuration for Bengaluru Civic Complaints Data Cleaning Pipeline
+
+paths:
+  raw_data: "data/raw/civic_complaints.csv"
+  fallback_raw_data: "../raw/bengaluru_civic_complaints_raw.csv"
+  interim_parquet: "data/interim/intermediate_processed_data.parquet"
+  cleaned_csv: "data/cleaned/cleaned_complaints.csv"
+  cleaned_parquet: "data/cleaned/cleaned_complaints.parquet"
+  rejected_csv: "data/rejected/rejected_records.csv"
+  reports_dir: "reports"
+  before_dir: "reports/before"
+  after_dir: "reports/after"
+  visualizations_dir: "reports/visualizations"
+  cleaning_log: "reports/cleaning_log.csv"
+  rows_dropped_summary: "reports/rows_dropped_summary.csv"
+  before_after_comparison: "reports/before_after_comparison.csv"
+  html_report: "reports/data_quality_report.html"
+
+ingestion:
+  preferred_encodings:
+    - "utf-8-sig"
+    - "utf-8"
+    - "cp1252"
+    - "latin-1"
+  chunk_size: 50000
+  null_tokens:
+    - ""
+    - "NULL"
+    - "null"
+    - "NA"
+    - "N/A"
+    - "na"
+    - "n/a"
+    - "None"
+    - "none"
+    - "nan"
+    - "NaN"
+
+schema:
+  expected_columns:
+    - "created_at"
+    - "ward_id"
+    - "title"
+    - "description"
+    - "sub_category_id"
+    - "civic_agency_id"
+    - "location"
+    - "address"
+    - "latitude"
+    - "longitude"
+    - "ward_title"
+    - "category_id"
+    - "category_title"
+    - "sub_category_title"
+    - "civic_agency_title"
+    - "complaint_status_title"
+    - "comment_count"
+  id_columns:
+    - "ward_id"
+    - "category_id"
+    - "sub_category_id"
+    - "civic_agency_id"
+  date_columns:
+    - "created_at"
+  numeric_columns:
+    - "latitude"
+    - "longitude"
+    - "comment_count"
+  categorical_columns:
+    - "ward_title"
+    - "category_title"
+    - "sub_category_title"
+    - "civic_agency_title"
+    - "complaint_status_title"
+  text_columns:
+    - "title"
+    - "description"
+    - "location"
+    - "address"
+  critical_non_null_columns:
+    - "created_at"
+    - "ward_id"
+    - "sub_category_id"
+
+date_parsing:
+  dayfirst: false
+  output_format: "%Y-%m-%d %H:%M:%S"
+  min_valid_year: 2015
+  max_valid_year: 2026
+
+validation_bounds:
+  latitude_min: 12.50
+  latitude_max: 13.50
+  longitude_min: 77.00
+  longitude_max: 78.20
+  comment_count_min: 0
+  ward_id_min: 1
+  ward_id_max: 250
+  valid_statuses:
+    - "Open"
+    - "Resolved"
+    - "On-the-Job"
+    - "Re-opened"
+    - "Rejected"
+    - "Closed"
+
+cleaning_rules:
+  unknown_label: "Unknown"
+  comment_outlier_quantile: 0.99
+  near_duplicate_subset:
+    - "created_at"
+    - "title"
+    - "description"
+  civic_agency_title_map:
+    "Bruhat Bengaluru Mahanagara Palike": "BBMP"
+    "Bangalore Traffic Police": "BTP"
+    "Bangalore Water Supply And Sewerage Board": "BWSSB"
+    "Bangalore Electricity Supply Company": "BESCOM"
+    "Karnataka State Pollution Control Board": "KSPCB"
+  category_title_map:
+    "Street lighting": "Streetlights"
+    "Power supply": "Electricity and Power Supply"
+    "Electricity & Power": "Electricity and Power Supply"
+    "Water Supply": "Water Supply and Services"
+    "Safety and Crime": "Crime and Safety"
+    "Parks & Garden": "Parks & Recreation"
+    "Public transport (BMTC and Metro)": "Public Transport (BMTC and Metro)"
+    "Covid 19": "COVID-19"
+    "Proibition & Sale of Tobacco products, Plastic carry bags": "Prohibition & Sale of Tobacco Products, Plastic Carry Bags"
+  sub_category_title_map:
+    "Wrong parking": "Wrong Parking"
+    "Others - Others": "Others"
+    "Certificates - Other": "Other Certificates"
+    "Sewarage Or Storm Water Overflow": "Sewerage Or Storm Water Overflow"
+    "Fixing/Reparing Potholes": "Fixing/Repairing Potholes"
+  status_title_map:
+    "open": "Open"
+    "resolved": "Resolved"
+    "on-the-job": "On-the-Job"
+    "re-opened": "Re-opened"
+    "rejected": "Rejected"
+    "closed": "Closed"

@@ -1,0 +1,6 @@
+metric,count
+exact_duplicate_extra_rows,0
+exact_duplicate_all_involved_rows,0
+whitespace_trimmed_duplicate_extra_rows,0
+near_duplicate_extra_rows,32
+near_duplicate_non_exact_involved_rows,62

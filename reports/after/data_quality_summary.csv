@@ -1,0 +1,16 @@
+metric,value
+stage,after
+total_rows,16038
+total_columns,21
+total_missing_cells,7779
+columns_with_missing_values,2
+exact_duplicate_rows,0
+near_duplicate_involved_rows,62
+invalid_dates,0
+mixed_date_format_rows,0
+invalid_coordinates,0
+invalid_comment_counts,0
+invalid_ward_ids,0
+inconsistent_category_values,0
+whitespace_or_nbsp_values,0
+memory_usage_mb,9.161

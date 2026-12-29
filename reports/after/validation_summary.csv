@@ -1,0 +1,11 @@
+check_name,passed,observed_value,expected_rule
+row_reconciliation,True,"raw=16071, cleaned=16038, rejected=33",raw == cleaned + rejected
+no_unexpected_data_loss,True,99.79% retained (0.00% non-dup rejected),cleaned non-empty and non-duplicate rejections <= 10.00%
+no_exact_duplicates,True,0,== 0 exact duplicate rows
+output_schema_consistent,True,All present,All 17 base columns present
+critical_fields_non_null,True,"{'created_at': 0, 'ward_id': 0, 'ward_title': 0, 'sub_category_id': 0, 'sub_category_title': 0, 'category_title': 0, 'civic_agency_title': 0, 'complaint_status_title': 0, 'latitude': 0, 'longitude': 0, 'comment_count': 0}",0 nulls in critical identifier/category/geo/date fields
+valid_datetime_range,True,"dtype=datetime64[us], min=2019-01-01 06:33:00, max=2022-07-31 20:08:00","datetime64 within [2015, 2026]"
+numeric_and_geo_bounds,True,"lat=[12.7123,13.1828], lon=[77.4309,77.8094], cc_min=0",Bengaluru lat/lon bounds and comment_count >= 0
+approved_status_values,True,All valid,"Subset of ['Open', 'Resolved', 'On-the-Job', 'Re-opened', 'Rejected', 'Closed']"
+categories_standardized,True,0,== 0 unmapped variant labels
+no_whitespace_or_nbsp,True,0,== 0 whitespace/NBSP issues

@@ -1,0 +1,11 @@
+Metric,Before,After
+Total rows,16071,16038
+Total columns,17,21
+Missing values (across original 17 columns),8581,7779
+Exact duplicate rows,33,0
+Invalid / out-of-range records,0,0
+Mixed date format rows,6405,0
+Inconsistent category/agency variants,3328,0
+Category/lookup values standardized or recovered,0,4090
+Retained records,16071,16038
+Rejected records,0,33

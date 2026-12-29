@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bengaluru Civic Complaints – Data Quality & Cleaning Report</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 32px 24px 64px; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    header h1 { margin: 0 0 8px; font-size: 1.75rem; color: #0f172a; }
+    header p { margin: 4px 0; color: var(--muted); font-size: 0.95rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .kpi-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; color: #0f172a; margin: 6px 0 2px; }
+    .kpi-sub { font-size: 0.84rem; color: var(--muted); }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    section h2 { margin: 0 0 14px; font-size: 1.25rem; color: #0f172a; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    tr:hover td { background: #f8fafc; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge-pass { background: var(--ok-soft); color: var(--ok); }
+    .badge-fail { background: var(--danger-soft); color: var(--danger); }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 20px; }
+    .chart-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fff; }
+    .chart-card img { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .caption { margin: 8px 0 0; font-size: 0.82rem; color: var(--muted); text-align: center; }
+    ul.findings { margin: 0; padding-left: 20px; }
+    ul.findings li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Bengaluru Civic Complaints – Automated Data Quality &amp; Cleaning Report</h1>
+      <p>Generated: 2026-12-29 07:05:13 UTC &nbsp;|&nbsp; Source: <code>civic_complaints.csv</code> (7.9743 MB, detected encoding: <code>cp1252</code>)</p>
+      <p style="margin-top: 10px;">Validation Status: <span class="badge badge-pass">ALL VALIDATION CHECKS PASSED</span></p>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Original Raw Rows</div>
+        <div class="kpi-value">16,071</div>
+        <div class="kpi-sub">17 source columns</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Cleaned Retained Rows</div>
+        <div class="kpi-value">16,038</div>
+        <div class="kpi-sub">99.79% retention rate</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rejected Rows</div>
+        <div class="kpi-value">33</div>
+        <div class="kpi-sub">100% reconciled &amp; archived</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Exact Duplicates Removed</div>
+        <div class="kpi-value">33 &rarr; 0</div>
+        <div class="kpi-sub">62 near-dup rows flagged</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Category Variants Fixed</div>
+        <div class="kpi-value">3,328 &rarr; 0</div>
+        <div class="kpi-sub">Agencies, categories, sub-categories</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Before vs After Comparison</h2>
+      <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody><tr><td>Total rows</td><td>16071</td><td>16038</td></tr><tr><td>Total columns</td><td>17</td><td>21</td></tr><tr><td>Missing values (across original 17 columns)</td><td>8581</td><td>7779</td></tr><tr><td>Exact duplicate rows</td><td>33</td><td>0</td></tr><tr><td>Invalid / out-of-range records</td><td>0</td><td>0</td></tr><tr><td>Mixed date format rows</td><td>6405</td><td>0</td></tr><tr><td>Inconsistent category/agency variants</td><td>3328</td><td>0</td></tr><tr><td>Category/lookup values standardized or recovered</td><td>0</td><td>4090</td></tr><tr><td>Retained records</td><td>16071</td><td>16038</td></tr><tr><td>Rejected records</td><td>0</td><td>33</td></tr></tbody></table></div>
+    </section>
+
+    <section>
+      <h2>2. Missing Value Analysis (Intentional Preservation Documented)</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Critical lookup gaps (<code>ward_title</code>, <code>category_id</code>, <code>category_title</code>, <code>sub_category_title</code>, and 36 <code>civic_agency_title</code> rows) were deterministically recovered via ID mappings, while unrecoverable agency titles were set to <code>Unknown</code>. Non-critical optional <code>address</code> nulls and unmapped <code>civic_agency_id</code> nulls are transparently preserved rather than fabricated.
+      </p>
+      <div class="table-wrap"><table><thead><tr><th>Column</th><th>Missing Before</th><th>Missing % Before</th><th>Missing After</th><th>Missing % After</th></tr></thead><tbody><tr><td>created_at</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>ward_id</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>title</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>description</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>sub_category_id</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>civic_agency_id</td><td>619</td><td>3.8517</td><td>616</td><td>3.8409</td></tr><tr><td>location</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>address</td><td>7193</td><td>44.7576</td><td>7163</td><td>44.6627</td></tr><tr><td>latitude</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>longitude</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>ward_title</td><td>32</td><td>0.1991</td><td>0</td><td>0.0</td></tr><tr><td>category_id</td><td>32</td><td>0.1991</td><td>0</td><td>0.0</td></tr><tr><td>category_title</td><td>32</td><td>0.1991</td><td>0</td><td>0.0</td></tr><tr><td>sub_category_title</td><td>18</td><td>0.112</td><td>0</td><td>0.0</td></tr><tr><td>civic_agency_title</td><td>655</td><td>4.0757</td><td>0</td><td>0.0</td></tr><tr><td>complaint_status_title</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr><tr><td>comment_count</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+    </section>
+
+    <section>
+      <h2>3. Rows Dropped &amp; Reconciliation Summary</h2>
+      <p style="color: var(--muted); font-size: 0.9rem;">
+        Row reconciliation check: <strong>16,071 original = 16,038 retained + 33 rejected</strong>.
+      </p>
+      <div class="table-wrap"><table><thead><tr><th>Reason</th><th>Records Removed</th></tr></thead><tbody><tr><td>Exact duplicates</td><td>33</td></tr><tr><td>Missing critical identifiers</td><td>0</td></tr><tr><td>Invalid records</td><td>0</td></tr><tr><td>Other justified exclusions</td><td>0</td></tr><tr><td>Total unique rejected records</td><td>33</td></tr></tbody></table></div>
+    </section>
+
+    <section>
+      <h2>4. Automated Validation Checks</h2>
+      <div class="table-wrap"><table><thead><tr><th>check_name</th><th>passed</th><th>observed_value</th><th>expected_rule</th></tr></thead><tbody><tr><td>row_reconciliation</td><td><span class="badge badge-pass">PASS</span></td><td>raw=16071, cleaned=16038, rejected=33</td><td>raw == cleaned + rejected</td></tr><tr><td>no_unexpected_data_loss</td><td><span class="badge badge-pass">PASS</span></td><td>99.79% retained (0.00% non-dup rejected)</td><td>cleaned non-empty and non-duplicate rejections &lt;= 10.00%</td></tr><tr><td>no_exact_duplicates</td><td><span class="badge badge-pass">PASS</span></td><td>0</td><td>== 0 exact duplicate rows</td></tr><tr><td>output_schema_consistent</td><td><span class="badge badge-pass">PASS</span></td><td>All present</td><td>All 17 base columns present</td></tr><tr><td>critical_fields_non_null</td><td><span class="badge badge-pass">PASS</span></td><td>{&#x27;created_at&#x27;: 0, &#x27;ward_id&#x27;: 0, &#x27;ward_title&#x27;: 0, &#x27;sub_category_id&#x27;: 0, &#x27;sub_category_title&#x27;: 0, &#x27;category_title&#x27;: 0, &#x27;civic_agency_title&#x27;: 0, &#x27;complaint_status_title&#x27;: 0, &#x27;latitude&#x27;: 0, &#x27;longitude&#x27;: 0, &#x27;comment_count&#x27;: 0}</td><td>0 nulls in critical identifier/category/geo/date fields</td></tr><tr><td>valid_datetime_range</td><td><span class="badge badge-pass">PASS</span></td><td>dtype=datetime64[us], min=2019-01-01 06:33:00, max=2022-07-31 20:08:00</td><td>datetime64 within [2015, 2026]</td></tr><tr><td>numeric_and_geo_bounds</td><td><span class="badge badge-pass">PASS</span></td><td>lat=[12.7123,13.1828], lon=[77.4309,77.8094], cc_min=0</td><td>Bengaluru lat/lon bounds and comment_count &gt;= 0</td></tr><tr><td>approved_status_values</td><td><span class="badge badge-pass">PASS</span></td><td>All valid</td><td>Subset of [&#x27;Open&#x27;, &#x27;Resolved&#x27;, &#x27;On-the-Job&#x27;, &#x27;Re-opened&#x27;, &#x27;Rejected&#x27;, &#x27;Closed&#x27;]</td></tr><tr><td>categories_standardized</td><td><span class="badge badge-pass">PASS</span></td><td>0</td><td>== 0 unmapped variant labels</td></tr><tr><td>no_whitespace_or_nbsp</td><td><span class="badge badge-pass">PASS</span></td><td>0</td><td>== 0 whitespace/NBSP issues</td></tr></tbody></table></div>
+    </section>
+
+    <section>
+      <h2>5. Visual Diagnostics</h2>
+      <div class="charts-grid"><div class="chart-card"><img src="visualizations/01_missing_values_before_after.png" alt="01_missing_values_before_after.png"><p class="caption">01_missing_values_before_after.png</p></div>
+<div class="chart-card"><img src="visualizations/02_duplicates_before_after.png" alt="02_duplicates_before_after.png"><p class="caption">02_duplicates_before_after.png</p></div>
+<div class="chart-card"><img src="visualizations/03_row_reconciliation.png" alt="03_row_reconciliation.png"><p class="caption">03_row_reconciliation.png</p></div>
+<div class="chart-card"><img src="visualizations/04_category_and_agency_distribution.png" alt="04_category_and_agency_distribution.png"><p class="caption">04_category_and_agency_distribution.png</p></div>
+<div class="chart-card"><img src="visualizations/05_quality_issues_before_after.png" alt="05_quality_issues_before_after.png"><p class="caption">05_quality_issues_before_after.png</p></div>
+<div class="chart-card"><img src="visualizations/06_complaint_trends_and_status.png" alt="06_complaint_trends_and_status.png"><p class="caption">06_complaint_trends_and_status.png</p></div>
+<div class="chart-card"><img src="visualizations/07_data_quality_improvement_summary.png" alt="07_data_quality_improvement_summary.png"><p class="caption">07_data_quality_improvement_summary.png</p></div></div>
+    </section>
+
+    <section>
+      <h2>6. Complete Cleaning Operations Audit Log</h2>
+      <div class="table-wrap"><table><thead><tr><th>timestamp</th><th>cleaning_operation</th><th>column_name</th><th>issue_identified</th><th>affected_rows</th><th>removed_rows</th><th>modified_values</th><th>action_taken</th><th>justification</th></tr></thead><tbody><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>civic_agency_id</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 619 rows</td><td>619</td><td>0</td><td>619</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>address</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 7193 rows</td><td>7193</td><td>0</td><td>7193</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>ward_title</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 32 rows</td><td>32</td><td>0</td><td>32</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>category_id</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 32 rows</td><td>32</td><td>0</td><td>32</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>category_title</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 32 rows</td><td>32</td><td>0</td><td>32</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>sub_category_title</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 18 rows</td><td>18</td><td>0</td><td>18</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Normalize missing tokens</td><td>civic_agency_title</td><td>Literal null/empty string tokens (e.g. &#x27;NULL&#x27;, &#x27;&#x27;) in 655 rows</td><td>655</td><td>0</td><td>655</td><td>Replaced literal null tokens with native missing values (NaN)</td><td>Prevents string &#x27;NULL&#x27; from being treated as a real category or text value.</td></tr><tr><td>2026-12-29 07:05:09 UTC</td><td>Remove exact duplicates</td><td>ALL_COLUMNS</td><td>33 exact duplicate row(s) across all 17 columns</td><td>59</td><td>33</td><td>0</td><td>Kept first occurrence; moved exact duplicate copies to rejected_records.csv</td><td>Exact duplicates cause double-counting in complaint volumes and ward metrics.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Normalize text formatting</td><td>title</td><td>Leading/trailing whitespace, NBSP (\xa0), or repeated spaces in 758 rows</td><td>758</td><td>0</td><td>758</td><td>Trimmed whitespace, replaced NBSP, collapsed repeated horizontal spaces</td><td>Prevents duplicate category keys and formatting noise in text/grouping fields.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Normalize text formatting</td><td>description</td><td>Leading/trailing whitespace, NBSP (\xa0), or repeated spaces in 1959 rows</td><td>1959</td><td>0</td><td>1959</td><td>Trimmed whitespace, replaced NBSP, collapsed repeated horizontal spaces</td><td>Prevents duplicate category keys and formatting noise in text/grouping fields.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Normalize text formatting</td><td>address</td><td>Leading/trailing whitespace, NBSP (\xa0), or repeated spaces in 103 rows</td><td>103</td><td>0</td><td>103</td><td>Trimmed whitespace, replaced NBSP, collapsed repeated horizontal spaces</td><td>Prevents duplicate category keys and formatting noise in text/grouping fields.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Normalize text formatting</td><td>sub_category_title</td><td>Leading/trailing whitespace, NBSP (\xa0), or repeated spaces in 28 rows</td><td>28</td><td>0</td><td>28</td><td>Trimmed whitespace, replaced NBSP, collapsed repeated horizontal spaces</td><td>Prevents duplicate category keys and formatting noise in text/grouping fields.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Recover missing lookup value</td><td>ward_title</td><td>32 row(s) had missing ward_title despite having valid ward_id</td><td>32</td><td>0</td><td>32</td><td>Imputed ward_title deterministically from 1-to-1 ward_id lookup</td><td>Every ward_id in the dataset maps uniquely to one official ward_title.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Recover missing lookup value</td><td>sub_category_title</td><td>18 row(s) had missing sub_category_title with valid sub_category_id</td><td>18</td><td>0</td><td>18</td><td>Imputed sub_category_title from unambiguous sub_category_id mapping</td><td>Restores missing labels only where sub_category_id has a single verified title.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Recover missing lookup value</td><td>category_id</td><td>32 row(s) had missing category_id with valid sub_category_id</td><td>32</td><td>0</td><td>32</td><td>Imputed category_id from unambiguous sub_category_id -&gt; category_id mapping</td><td>Restores parent category_id deterministically without guessing.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Recover missing lookup value</td><td>category_title</td><td>32 row(s) had missing category_title with valid sub_category_id</td><td>32</td><td>0</td><td>32</td><td>Imputed category_title from unambiguous sub_category_id -&gt; category_title mapping</td><td>Restores parent category_title deterministically from verified sub-category hierarchy.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Recover missing lookup value</td><td>civic_agency_title</td><td>36 row(s) had missing civic_agency_title despite having civic_agency_id</td><td>36</td><td>0</td><td>36</td><td>Imputed civic_agency_title from civic_agency_id lookup</td><td>Each civic_agency_id corresponds to a single civic agency.</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Standardize civic agency names</td><td>civic_agency_title</td><td>116 row(s) used synonym, full-name, typo, or casing variants</td><td>116</td><td>0</td><td>116</td><td>Mapped variant labels in civic_agency_title to canonical names via config mapping</td><td>Consolidates full agency names (e.g., &#x27;Bruhat Bengaluru Mahanagara Palike&#x27;) into standard acronyms (&#x27;BBMP&#x27;).</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Standardize category names</td><td>category_title</td><td>870 row(s) used synonym, full-name, typo, or casing variants</td><td>870</td><td>0</td><td>870</td><td>Mapped variant labels in category_title to canonical names via config mapping</td><td>Consolidates synonymous/misspelled category labels (e.g., &#x27;Street lighting&#x27; -&gt; &#x27;Streetlights&#x27;).</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Standardize sub-category names</td><td>sub_category_title</td><td>2338 row(s) used synonym, full-name, typo, or casing variants</td><td>2338</td><td>0</td><td>2338</td><td>Mapped variant labels in sub_category_title to canonical names via config mapping</td><td>Fixes casing/spelling variants (e.g., &#x27;Wrong parking&#x27; -&gt; &#x27;Wrong Parking&#x27;, &#x27;Sewarage&#x27; -&gt; &#x27;Sewerage&#x27;).</td></tr><tr><td>2026-12-29 07:05:10 UTC</td><td>Fill unrecoverable missing category</td><td>civic_agency_title</td><td>616 row(s) still missing civic_agency_title after ID lookup</td><td>616</td><td>0</td><td>616</td><td>Assigned explicit &#x27;Unknown&#x27; label without dropping records</td><td>Preserves valid civic complaints while making unassigned agencies/categories explicit.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Standardize date format</td><td>created_at</td><td>Mixed M-D-YYYY and M/D/YYYY timestamp strings; checked for invalid/out-of-range dates</td><td>16038</td><td>0</td><td>16038</td><td>Parsed month-first mixed formats to datetime64 (ISO-8601); rejected invalid dates if any</td><td>Chronological inspection confirmed 0 inversions with month-first parsing vs 79 with day-first.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Convert data types and enforce bounds</td><td>ward_id, category_id, sub_category_id, civic_agency_id, latitude, longitude, comment_count</td><td>Columns stored as raw strings; validated numeric types, Bengaluru geo-bounds, and non-negative counts</td><td>16038</td><td>0</td><td>16038</td><td>Cast IDs/counts to Int64, coordinates to float64; rejected out-of-range critical records if any</td><td>Enforces analytical type safety without silently clamping or fabricating coordinates/IDs.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Flag near-duplicate records</td><td>created_at, title, description</td><td>62 rows share timestamp, title, and description but differ in status/comments/sub-category</td><td>62</td><td>0</td><td>62</td><td>Added boolean flag &#x27;is_near_duplicate&#x27; while preserving records</td><td>Records with differing status (e.g. Resolved vs Re-opened) or sub-categories carry real lifecycle context.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Flag comment_count outliers</td><td>comment_count</td><td>147 rows exceed p99 threshold (8.0 comments)</td><td>147</td><td>0</td><td>147</td><td>Added boolean flag &#x27;is_comment_outlier&#x27; instead of deleting high-engagement complaints</td><td>High comment counts (up to 115) reflect genuine civic hotspots (e.g. Vasanth Nagar potholes), not data corruption.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Flag missing optional address</td><td>address</td><td>7163 rows lack optional street landmark text (latitude/longitude and location remain valid)</td><td>7163</td><td>0</td><td>7163</td><td>Preserved rows with NaN address and added &#x27;is_address_missing&#x27; indicator</td><td>44.8% of records omit optional landmark address; dropping them would cause massive unjustified data loss.</td></tr><tr><td>2026-12-29 07:05:11 UTC</td><td>Flag suspect/test complaint text</td><td>title, description</td><td>8 rows contain placeholder or keyboard-mash text (e.g., &#x27;Abc&#x27;, &#x27;Adad&#x27;)</td><td>8</td><td>0</td><td>8</td><td>Added boolean flag &#x27;is_suspect_text&#x27; while retaining records for full portal auditability</td><td>Some flagged entries have &#x27;Resolved&#x27; status; flagging lets NLP analysts filter them without silent deletion.</td></tr></tbody></table></div>
+    </section>
+
+    <section>
+      <h2>7. Key Conclusions</h2>
+      <ul class="findings">
+        <li><strong>Encoding &amp; Parsing Fixed:</strong> Raw CSV contained Windows-1252 (<code>cp1252</code>) smart quotes (byte <code>0x92</code>) and mixed month-first date formats (<code>M-D-YYYY</code> and <code>M/D/YYYY</code>), all standardized cleanly to UTF-8 and ISO-8601 datetimes.</li>
+        <li><strong>Zero Arbitrary Deletion:</strong> Only 33 verified exact duplicate rows were removed; valid high-comment complaints (up to 115 comments), near-duplicates (e.g., Re-opened vs Resolved tickets), optional missing addresses, and suspect test strings were preserved and explicitly flagged.</li>
+        <li><strong>Canonical Taxonomy Established:</strong> Full agency names (e.g., <em>Bruhat Bengaluru Mahanagara Palike</em>) and synonymous category labels (e.g., <em>Street lighting</em> vs <em>Streetlights</em>) are unified for accurate ward-level and agency-level analytics.</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

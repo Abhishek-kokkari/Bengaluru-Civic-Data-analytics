@@ -1,0 +1,67 @@
+column,value,count,percentage,is_missing_token
+complaint_status_title,Open,8817,54.8628,False
+complaint_status_title,Resolved,4937,30.7199,False
+complaint_status_title,On-the-Job,1653,10.2856,False
+complaint_status_title,Re-opened,332,2.0658,False
+complaint_status_title,Rejected,220,1.3689,False
+complaint_status_title,Closed,112,0.6969,False
+civic_agency_title,BBMP,12824,79.7959,False
+civic_agency_title,BTP,946,5.8864,False
+civic_agency_title,BWSSB,657,4.0881,False
+civic_agency_title,NULL,655,4.0757,True
+civic_agency_title,KSPCB,432,2.6881,False
+civic_agency_title,BESCOM,240,1.4934,False
+civic_agency_title,BCP,146,0.9085,False
+civic_agency_title,Bruhat Bengaluru Mahanagara Palike,101,0.6285,False
+civic_agency_title,BMTC,37,0.2302,False
+civic_agency_title,KSFES,10,0.0622,False
+civic_agency_title,Bangalore Traffic Police,7,0.0436,False
+civic_agency_title,Karnataka State Pollution Control Board,5,0.0311,False
+civic_agency_title,KSRTC,4,0.0249,False
+civic_agency_title,BDA,4,0.0249,False
+civic_agency_title,Bangalore Water Supply And Sewerage Board,2,0.0124,False
+civic_agency_title,Bangalore Electricity Supply Company,1,0.0062,False
+category_title,"Mobility - Roads, Footpaths and Infrastructure",5072,31.56,False
+category_title,Garbage and Unsanitary Practices,3946,24.5535,False
+category_title,Traffic and Road Safety,967,6.017,False
+category_title,Yellow Spot,948,5.8988,False
+category_title,Animal Husbandry,859,5.345,False
+category_title,Street lighting,807,5.0215,False
+category_title,Streetlights,693,4.3121,False
+category_title,Pollution,437,2.7192,False
+category_title,Others,346,2.1529,False
+category_title,Water Supply and Services,320,1.9912,False
+category_title,Sewerage Systems,301,1.8729,False
+category_title,Electricity and Power Supply,228,1.4187,False
+category_title,Crime and Safety,143,0.8898,False
+category_title,Storm Water Drains,138,0.8587,False
+category_title,Community Infrastructure and Services,133,0.8276,False
+category_title,Parks & Recreation,121,0.7529,False
+category_title,Roads and Footpaths,113,0.7031,False
+category_title,Trees and Saplings,104,0.6471,False
+category_title,Public Toilets,61,0.3796,False
+category_title,Lakes,54,0.336,False
+category_title,Certificates,53,0.3298,False
+category_title,Sanitation,39,0.2427,False
+category_title,Public Transport - BMTC,35,0.2178,False
+category_title,NULL,32,0.1991,True
+category_title,Water Supply,21,0.1307,False
+category_title,"Mobility - Roads, Public transport",19,0.1182,False
+category_title,Covid 19,11,0.0684,False
+category_title,Safety and Crime,11,0.0684,False
+category_title,Fire Safety,10,0.0622,False
+category_title,Electricity & Power,8,0.0498,False
+category_title,Public transport (BMTC and Metro),7,0.0436,False
+category_title,Playgrounds,7,0.0436,False
+category_title,PWD,5,0.0311,False
+category_title,Solid Waste Management,5,0.0311,False
+category_title,Power supply,5,0.0311,False
+category_title,Public Transport - KSRTC,4,0.0249,False
+category_title,Pension,1,0.0062,False
+category_title,EMP Grievance Redressal,1,0.0062,False
+category_title,Ration Card,1,0.0062,False
+category_title,Fire Pollution,1,0.0062,False
+category_title,Animal Catcher,1,0.0062,False
+category_title,"Proibition & Sale of Tobacco products, Plastic carry bags",1,0.0062,False
+category_title,Parks & Garden,1,0.0062,False
+category_title,Waste Management,1,0.0062,False
