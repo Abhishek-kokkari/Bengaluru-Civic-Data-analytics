@@ -1,94 +1,311 @@
-# Bengaluru Civic Complaints – Automated Data Quality & Cleaning Pipeline
+# Bengaluru Civic Data Analytics — Real-World Data Cleaning Pipeline
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B%20(Tested%203.14)-0F2942?logo=python&logoColor=white)](requirements.txt)
+[![Pipeline Validation](https://img.shields.io/badge/Pipeline%20Validation-10%2F10%20PASSED-15803D)](reports/after/validation_summary.csv)
+[![Automated Tests](https://img.shields.io/badge/Pytest%20Suite-7%2F7%20PASSED-0F766E)](tests/)
+[![Reproducibility](https://img.shields.io/badge/Reproducibility-SHA--256%20Verified-1E3A5F)](reports/final_project_audit.md)
+
+A production-style, reproducible Python data engineering and quality assurance pipeline that transforms raw **Bengaluru civic grievance records (`16,071 × 17`)** into an analysis-ready dataset (`16,038 × 21`) with full audit logging, deterministic ID-based lookup recovery, automated validation, static/interactive visualizations, and an HTML data quality dashboard.
+
+---
 
 ## 1. Project Overview
 
-A reproducible Python data engineering and quality assurance pipeline that transforms raw Bengaluru civic grievance records into an analysis-ready dataset with full audit logging, automated data validation, interactive visualizations, and an HTML data quality dashboard.
+Real-world municipal datasets are rarely clean enough for immediate dashboarding or modeling. This project delivers an end-to-end, configuration-driven data cleaning pipeline (`python main.py`) supported by modular Python packages (`src/`), five analytical Jupyter notebooks (`notebooks/`), an automated `pytest` suite (`tests/`), and transparent before/after audit reporting (`reports/`).
+
+**Headline Outcomes:**
+- **99.79% Data Retention:** `16,038` clean records retained from `16,071` raw rows (`33` exact duplicates archived to `rejected_records.csv`).
+- **4,090 Values Standardized or Recovered:** `150` deterministic ID-lookup recoveries + `3,324` canonical taxonomy standardizations + `616` explicit `'Unknown'` agency labels.
+- **Zero Data Fabrication:** `7,779` non-critical/unrecoverable missing cells (`7,163` optional `address` + `616` `civic_agency_id`) intentionally preserved as `NaN`/`<NA>` rather than guessed.
+- **100% Verified & Reproducible:** `10 / 10` pipeline validation checks passed, `7 / 7` `pytest` tests passed, and identical SHA-256 checksums confirmed across consecutive executions.
 
 ---
 
 ## 2. Problem Statement
 
-Real-world civic complaint extracts often contain quality defects that distort downstream analytics: Windows-1252 (`cp1252`) smart-quote encodings breaking strict UTF-8 readers, literal `'NULL'` string tokens, mixed date delimiter conventions (`M-D-YYYY` vs `M/D/YYYY`), exact duplicate submissions causing double-counting, synonymous agency and category labels (e.g., *Bruhat Bengaluru Mahanagara Palike* vs *BBMP*, *Street lighting* vs *Streetlights*), non-breaking spaces/repeated internal spacing, and missing lookup titles recoverable from foreign-key IDs.
+The raw Bengaluru civic complaints extract suffers from multiple silent quality defects that corrupt ward-level, agency-level, and time-series analytics:
+
+1. **Encoding Failures:** Windows-1252 (`cp1252`) smart-quote bytes (`0x92`) cause strict UTF-8 readers to crash with `UnicodeDecodeError`.
+2. **Literal Null Strings:** `8,581` missing cells are stored as literal `'NULL'` text tokens, inflating category counts and bypassing standard `isna()` checks.
+3. **Mixed Timestamp Conventions:** `created_at` mixes hyphenated (`6,405` `M-D-YYYY`) and slash-delimited (`9,666` `M/D/YYYY`) strings, risking silent month/day swaps.
+4. **Duplicate & Near-Duplicate Submissions:** `33` exact duplicate rows inflate complaint volumes, while `62` legitimate lifecycle updates (e.g., *Resolved* vs. *Re-opened*) share identical timestamps and descriptions.
+5. **Fragmented Taxonomy & Whitespace Noise:** Full agency names (e.g., *Bruhat Bengaluru Mahanagara Palike* vs. *BBMP*), synonymous categories (*Street lighting* vs. *Streetlights*), typos (*Sewarage*, *Reparing*), non-breaking spaces (`\xa0`), and missing lookup titles fragment aggregations.
 
 ---
 
-## 3. Objectives
+## 3. Project Objectives
 
-- Ingest the raw CSV safely as read-only without modifying or deleting the original source file.
-- Detect character encoding automatically and support large files via chunked CSV streaming and Apache Parquet intermediate storage.
-- Systematically profile and document data quality issues before and after cleaning.
-- Apply deterministic, justified, non-destructive cleaning transformations (preserving valid edge cases and flagging anomalies rather than silently deleting rows).
-- Reconcile every record deterministically: `Original rows = Retained rows + Rejected rows`.
-- Generate before/after profiling CSVs, a row-level audit log, static/interactive charts, and a responsive HTML dashboard with a single command (`python main.py`).
-- Verify software behavior with automated `pytest` tests (`7/7`) and output integrity with runtime pipeline validation checks (`10/10`).
-
----
-
-## 4. Dataset Setup & Privacy Configuration
-
-To avoid publishing large or potentially sensitive civic records to GitHub, `.gitignore` intentionally excludes all raw, interim, cleaned, and rejected data files (`data/raw/*.csv`, `data/interim/*.parquet`, `data/cleaned/*.csv`, `data/cleaned/*.parquet`, `data/rejected/*.csv`), while preserving directory structure via `.gitkeep` placeholders.
-
-### How to Configure the Raw Dataset Locally
-
-1. Obtain the Bengaluru civic complaints CSV extract (a `16,071`-row × `17`-column extract encoded in `cp1252` or UTF-8 matching `schema.expected_columns` in `config.yaml`).
-2. Place the file at:
-   ```text
-   data/raw/civic_complaints.csv
-   ```
-   *(Alternatively, point `paths.raw_data` in `config.yaml` to your local file path.)*
-3. Optional integrity check for the audited `7.97 MB` (`8,361,680` bytes) extract:
-   ```powershell
-   Get-FileHash data\raw\civic_complaints.csv -Algorithm SHA256
-   # Expected: 482489B205B6085B4D1E972C44CA9DCCEE0960B0B29A79FC04961DA26FE0F2BA
-   ```
+- **Read-Only Raw Ingestion:** Auto-detect file encoding (`cp1252`), validate the 17-column input schema, and leave the raw CSV unmodified (`SHA-256` verified).
+- **Scalable Storage & Streaming:** Support chunked CSV reading for larger extracts and Apache Parquet serialization for intermediate and final datasets.
+- **Systematic Before/After Profiling:** Quantify missingness, duplicates, schema types, and category distributions before and after cleaning.
+- **Justified, Non-Destructive Cleaning:** Recover missing titles only via verified 1-to-1 ID lookups, archive exact duplicates with reasons, and flag anomalies (`is_near_duplicate`, `is_comment_outlier`, `is_address_missing`, `is_suspect_text`) instead of silently dropping valid complaints.
+- **Deterministic Reconciliation:** Enforce `Original rows (16,071) = Retained rows (16,038) + Rejected rows (33)`.
+- **Single-Command Execution & Verification:** Generate all cleaned outputs, charts, audit logs, and HTML reports via `python main.py`, backed by `10 / 10` validation checks and `7 / 7` automated tests.
 
 ---
 
-## 5. Dataset Description
+## 4. Dataset Description
 
-- **Coverage:** Bengaluru civic complaints spanning **2019-01-01 06:33:00** to **2022-07-31 20:08:00** across `198` wards and `10` named civic agencies plus `Unknown` (`BBMP`, `BTP`, `BWSSB`, `Unknown`, `KSPCB`, `BESCOM`, `BCP`, `BMTC`, `KSFES`, `KSRTC`, `BDA`).
-- **Raw Dimensions:** `16,071` rows × `17` columns (`8,361,680` bytes / `7.9743 MB` on disk, `cp1252` encoded).
-- **Source Columns (17):**
-  - **Timestamp:** `created_at`
-  - **Identifiers:** `ward_id`, `category_id`, `sub_category_id`, `civic_agency_id` *(no unique `complaint_id` primary key exists in the raw source)*
-  - **Categorical:** `ward_title`, `category_title`, `sub_category_title`, `civic_agency_title`, `complaint_status_title`
-  - **Numerical / Geographic:** `latitude`, `longitude`, `comment_count`
-  - **Free Text:** `title`, `description`, `location`, `address`
-- **Pipeline Quality Flag Columns Added (4):** `is_near_duplicate`, `is_comment_outlier`, `is_address_missing`, `is_suspect_text` (bringing cleaned output to `21` columns).
+- **Temporal Coverage:** `2019-01-01 06:33:00` to `2022-07-31 20:08:00`
+- **Geographic & Administrative Coverage:** `198` Bengaluru wards (`lat` `12.7123`–`13.1828`, `lon` `77.4309`–`77.8094`) and `10` named civic agencies (`BBMP`, `BTP`, `BWSSB`, `KSPCB`, `BESCOM`, `BCP`, `BMTC`, `KSFES`, `KSRTC`, `BDA`) plus `Unknown`.
+- **Raw Dimensions:** `16,071` rows × `17` columns (`8,361,680` bytes / `7.97 MB`, `cp1252` encoded).
+- **Cleaned Dimensions:** `16,038` rows × `21` columns (`17` base columns + `4` non-destructive quality flags).
 
----
+| Column Group | Columns | Notes |
+|---|---|---|
+| **Timestamp** | `created_at` | Parsed to `datetime64[us]` (`YYYY-MM-DD HH:MM:SS` in CSV) |
+| **Identifiers** | `ward_id`, `category_id`, `sub_category_id`, `civic_agency_id` | Cast to nullable `Int64` *(no unique `complaint_id` exists in source)* |
+| **Categorical Labels** | `ward_title`, `category_title`, `sub_category_title`, `civic_agency_title`, `complaint_status_title` | Standardized via verified lookups and `config.yaml` maps |
+| **Numeric / Spatial** | `latitude`, `longitude`, `comment_count` | Validated within Bengaluru bounds and `comment_count >= 0` |
+| **Free Text** | `title`, `description`, `location`, `address` | Normalized spacing/NBSP; optional `address` nulls preserved |
+| **Quality Flags (+4)** | `is_near_duplicate`, `is_comment_outlier`, `is_address_missing`, `is_suspect_text` | Non-destructive boolean indicators added by pipeline |
 
-## 6. Technologies Used
+### Privacy & Local Dataset Setup
 
-| Technology | Purpose |
-|---|---|
-| Python 3.14 (3.11+ compatible) | Core language |
-| Pandas & NumPy | Tabular cleaning, typing, and missing-value handling |
-| PyArrow | Apache Parquet serialization (`interim` and `cleaned`) |
-| DuckDB | Analytical frequency aggregation in profiling |
-| PyYAML | Externalized rules and schema configuration (`config.yaml`) |
-| Matplotlib & Seaborn | Static diagnostic charts (PNG) |
-| Plotly | Interactive HTML category and time-series charts |
-| Jupyter & nbconvert | Step-by-step exploratory, quality, and validation notebooks |
-| pytest | Automated unit and end-to-end integration testing |
+To avoid publishing large or sensitive citizen records to GitHub, `.gitignore` excludes `data/raw/*.csv`, `data/interim/*.parquet`, `data/cleaned/*.csv`, `data/cleaned/*.parquet`, and `data/rejected/*.csv` while keeping `.gitkeep` directory placeholders.
+
+To run the pipeline locally, place the Bengaluru civic complaints CSV (`cp1252` or UTF-8 matching the 17 expected columns in `config.yaml`) at `data/raw/civic_complaints.csv` (or update `paths.raw_data` in `config.yaml`).
 
 ---
 
-## 7. Project Architecture
+## 5. Technology Stack
+
+| Layer | Technologies | Purpose |
+|---|---|---|
+| **Language** | Python 3.11+ (tested on `3.14.3`) | Core pipeline orchestration and modular engineering |
+| **Data Processing** | `pandas`, `numpy`, `pyarrow`, `duckdb` | Tabular cleaning, nullable typing, Parquet I/O, analytical profiling |
+| **Configuration** | `pyyaml` (`config.yaml`) | Externalized paths, schema rules, bounds, and taxonomy mappings |
+| **Visualization & Reporting** | `matplotlib`, `seaborn`, `plotly` | Static PNG charts, interactive HTML charts, HTML dashboard |
+| **Notebooks & Testing** | `jupyter`, `nbformat`, `ipykernel`, `pytest` | Exploratory/validation notebooks and automated unit/integration tests |
+
+---
+
+## 6. Project Architecture
+
+![Bengaluru Civic Data Analytics Pipeline Architecture](docs/project_architecture.png)
+
+<details>
+<summary>Mermaid Architecture Source (click to expand)</summary>
+
+```mermaid
+flowchart LR
+    CFG["config.yaml & src/config.py"] -.-> DL & PR & CL & VL
+    TST["tests/ (pytest: 7/7 PASSED)"] -.-> CL & VL
+
+    RAW["Raw Dataset<br/>data/raw/civic_complaints.csv<br/>16,071 x 17 (cp1252)"] --> DL["Data Loading<br/>src/data_loader.py"]
+    DL --> PR["Data Profiling<br/>src/profiling.py<br/>reports/before/*.csv"]
+    PR --> CL["Data Cleaning<br/>src/cleaning.py + cleaning_logger.py"]
+    CL --> INT["Intermediate Parquet<br/>data/interim/intermediate_processed_data.parquet"]
+    CL --> REJ["Rejected Records<br/>data/rejected/rejected_records.csv (33 rows)"]
+    CL --> LOG["Audit Trail<br/>reports/cleaning_log.csv (27 entries)"]
+    CL --> VL["Data Validation<br/>src/validation.py (10/10 PASSED)"]
+    VL --> OUT["Cleaned Dataset<br/>data/cleaned/cleaned_complaints.{csv,parquet}<br/>16,038 x 21"]
+    OUT --> REP["Reports & Visualizations<br/>src/reporting.py + src/visualization.py<br/>HTML Dashboard, 7 PNGs, 2 Interactive HTMLs"]
+```
+
+</details>
+
+---
+
+## 7. Data Cleaning Workflow
+
+![Data Cleaning and Validation Workflow](docs/data_cleaning_workflow.png)
+
+<details>
+<summary>Mermaid Workflow Source (click to expand)</summary>
+
+```mermaid
+flowchart TD
+    S1["1. Dataset Loading & Encoding<br/>load_raw_dataset() -> cp1252, 17 cols, 16,071 rows"] --> S2["2. Missing-Value Normalization<br/>normalize_missing_tokens() -> 8,581 'NULL' tokens to NaN"]
+    S2 --> S3["3. Duplicate Detection<br/>remove_exact_duplicates() -> 33 exact dups archived, 16,038 left"]
+    S3 --> S4["4. Text Normalization & ID Lookup Recovery<br/>normalize_text_columns() + recover_missing_titles_from_ids() -> 150 recovered"]
+    S4 --> S5["5. Category & Agency Standardization<br/>standardize_categories_and_agencies() -> 3,324 mapped + 616 'Unknown' + Parquet snapshot"]
+    S5 --> S6["6. Date Standardization<br/>standardize_dates_and_reject_invalid() -> dayfirst=False, 0 inversions"]
+    S6 --> S7["7. Type Conversion, Bounds & Quality Flags<br/>convert_and_validate_types_and_bounds() + flag_quality_indicators()"]
+    S7 --> S8["8. Validation & Export<br/>validate_cleaned_dataset() (10/10 PASS) -> CSV, Parquet, HTML, PNGs"]
+```
+
+</details>
+
+---
+
+## 8. Data Quality Problems Identified
+
+Quantified during pre-cleaning profiling (`notebooks/03_data_quality_assessment.ipynb` & `reports/before/`):
+
+| Defect Category | Scope in Raw Data (`16,071` rows) | Analytical Impact |
+|---|---|---|
+| **Character Encoding** | `cp1252` smart quotes (byte `0x92`) | Fails strict UTF-8 ingestion |
+| **Literal `'NULL'` Tokens** | `8,581` cells across `7` columns | Corrupts missingness metrics and category counts |
+| **Exact Duplicates** | `33` redundant rows (`59` rows involved) | Inflates ward and agency complaint counts |
+| **Near-Duplicates** | `62` retained rows (`30` groups sharing timestamp, title & description) | Represent genuine ticket lifecycle updates (e.g., *Resolved* -> *Re-opened*) |
+| **Mixed Date Formats** | `6,405` `M-D-YYYY` + `9,666` `M/D/YYYY` strings | `dayfirst=True` introduces `79` chronological inversions vs `0` for `dayfirst=False` |
+| **Inconsistent Taxonomy** | `3,328` variant cells across agency, category & sub-category | Splits identical topics across synonyms, full names, casing, and typos |
+| **Missing Lookup Labels** | `ward_title` (`32`), `category_id` (`32`), `category_title` (`32`), `sub_category_title` (`18`), `civic_agency_title` (`36` with ID) | Incomplete grouping keys despite valid foreign-key IDs |
+| **Whitespace & NBSP Noise** | `34` leading/trailing/`\xa0` values; `2,848` internal-space/newline edits | Creates invisible duplicate labels and messy text |
+| **Optional & Unmapped Nulls** | `7,193` `address` (`7,163` post-dedup), `619` `civic_agency_id` (`616` post-dedup) | Risk of massive data loss if rows are dropped blindly |
+
+---
+
+## 9. Cleaning Methodology
+
+Every transformation in `src/cleaning.py` is deterministic, logged to `reports/cleaning_log.csv`, and backed by an explicit engineering justification:
+
+| Stage | Operation | Action & Exact Counts | Justification |
+|---|---|---|---|
+| **1** | Missing Token Normalization | Replaced `8,581` literal `'NULL'` / empty strings with native `NaN` | Enables accurate missing-value profiling and numeric casting |
+| **2** | Exact Deduplication | Kept first occurrence; moved `33` exact duplicate rows to `rejected_records.csv` | Eliminates double-counting with full auditability |
+| **3** | Text Normalization | Fixed `34` edge/NBSP (`\xa0`) issues and collapsed repeated internal spaces/newlines across `2,848` cells (`title`: `758`, `description`: `1,959`, `address`: `103`, `sub_category_title`: `28`) | Prevents formatting noise from fragmenting text/category keys |
+| **4** | Deterministic Lookup Recovery | Recovered `150` missing values via verified ID mappings (`ward_title`: `32`, `sub_category_title`: `18`, `category_id`: `32`, `category_title`: `32`, `civic_agency_title`: `36`) | Zero guessing; skips ambiguous legacy `sub_category_id` keys (`12` IDs) |
+| **5** | Taxonomy Standardization | Mapped `3,324` post-dedup variants (`116` agency, `870` category, `2,338` sub-category) via `config.yaml`; assigned `'Unknown'` to `616` missing `civic_agency_title` rows | Unifies reporting labels while preserving unassigned complaints (`4` of the `3,328` raw variants were inside the `33` rejected duplicates) |
+| **6** | Date Standardization | Parsed mixed `M-D-YYYY` and `M/D/YYYY` strings with `dayfirst=False` to `datetime64` | Confirmed `0` chronological inversions with month-first vs `79` with day-first |
+| **7** | Bounds & Non-Destructive Flags | Cast IDs/counts to `Int64`, coordinates to `float64`; flagged `62` near-duplicates, `147` >p99 comment outliers (`max=115`), `7,163` missing addresses, `8` suspect strings | Preserves real civic hotspots and lifecycle updates for analyst filtering |
+
+> **Profiling Metric Nuance (`58` vs. `62` Near-Duplicates):** `src/profiling.py` masks exact duplicates with `~trimmed.duplicated(keep=False)` before counting near-duplicates; `4` rows overlapped exact-duplicate and near-duplicate groups pre-dedup (`58`), and once the `33` extra copies were removed, all `62` retained rows across `30` groups are counted and flagged.
+
+---
+
+## 10. Before-and-After Results
+
+![Before vs After Data Quality Summary](docs/images/before_after_summary.png)
+
+| Metric | Before | After | Outcome |
+|---|---:|---:|---|
+| **Total rows** | `16,071` | `16,038` | `99.79%` retained (`33` exact duplicates rejected) |
+| **Exact duplicates** | `33` | `0` | `100%` eliminated & archived |
+| **Mixed date formats** | `6,405` | `0` | Unified to ISO-8601 `datetime64` (`0` inversions) |
+| **Inconsistent taxonomy variants** | `3,328` | `0` | `3,324` standardized post-dedup (`4` in rejected dups) |
+| **Missing values (orig. 17 cols)** | `8,581` | `7,779` | `802` resolved (`150` recovered, `616` `'Unknown'`, `36` in rejected dups); `7,779` preserved |
+
+### Verification Highlights
+- **99.79% records retained** (`16,038` cleaned + `33` rejected = `16,071` raw).
+- **4,090 standardized or recovered values** (`150` ID-lookup recoveries + `3,324` mapped taxonomy variants + `616` `'Unknown'` agency assignments).
+- **Missing values clearly separated:** Only `7,163` optional street `address` cells (`44.66%`) and `616` unmapped `civic_agency_id` cells (`3.84%`) remain missing after cleaning—all intentionally preserved as `NaN`/`<NA>` with zero synthetic fabrication.
+- **10 / 10 pipeline validation checks passed** (`reports/after/validation_summary.csv`).
+- **7 / 7 automated `pytest` tests passed** (`tests/`).
+
+---
+
+## 11. Data Validation and Reproducibility
+
+### Two-Layer Quality Assurance
+1. **Automated Software Tests (`python -m pytest -v` — 7 / 7 PASSED):** Unit and integration tests in `tests/` (`test_cleaning.py` [4], `test_validation.py` [2], `test_pipeline.py` [1]) verifying cleaning logic, injected-defect detection, and rerun idempotency on synthetic fixtures.
+2. **Runtime Pipeline Validation (`src/validation.py` — 10 / 10 PASSED):** Executed automatically at step `[9/14]` of `python main.py` against the real `16,071`-row dataset:
+   - `row_reconciliation` (`16071 == 16038 + 33`)
+   - `no_unexpected_data_loss` (`99.79%` retained, `0.00%` non-duplicate rejections)
+   - `no_exact_duplicates` (`0`)
+   - `output_schema_consistent` (all `17` base columns present)
+   - `critical_fields_non_null` (`0` nulls across `11` critical fields)
+   - `valid_datetime_range` (`2019-01-01 06:33:00` to `2022-07-31 20:08:00`)
+   - `numeric_and_geo_bounds` (`lat=[12.7123, 13.1828]`, `lon=[77.4309, 77.8094]`, `comment_count >= 0`)
+   - `approved_status_values` (subset of approved status list)
+   - `categories_standardized` (`0` unmapped variants)
+   - `no_whitespace_or_nbsp` (`0` trailing/leading/NBSP violations)
+
+### Reproducibility & Raw Data Integrity
+- Running `python main.py` twice consecutively produces **0 SHA-256 hash mismatches** across all deterministic CSV and Parquet outputs (`intermediate_processed_data.parquet`, `cleaned_complaints.{csv,parquet}`, `rejected_records.csv`, `reports/before/*.csv`, `reports/after/*.csv`, `rows_dropped_summary.csv`, `before_after_comparison.csv`).
+- `reports/cleaning_log.csv` is identical across runs excluding the UTC execution `timestamp` column.
+- `data/raw/civic_complaints.csv` remains read-only and unmodified (`SHA-256`: `482489b205b6085b4d1e972c44ca9dccee0960b0b29a79fc04961da26fe0f2ba`).
+
+---
+
+## 12. Visualizations and Insights
+
+Key charts generated directly from the pipeline (`reports/visualizations/`):
+
+| Data Quality Dimension Summary | Row Reconciliation |
+| :---: | :---: |
+| ![Overall Data Quality Improvement](reports/visualizations/07_data_quality_improvement_summary.png) | ![Row Reconciliation](reports/visualizations/03_row_reconciliation.png) |
+
+| Missing Values Before vs. After | Standardized Categories & Civic Agencies |
+| :---: | :---: |
+| ![Missing Values Before vs After](reports/visualizations/01_missing_values_before_after.png) | ![Category and Agency Distribution](reports/visualizations/04_category_and_agency_distribution.png) |
+
+| Monthly Complaint Trends & Status Breakdown |
+| :---: |
+| ![Monthly Complaint Trends and Status](reports/visualizations/06_complaint_trends_and_status.png) |
+
+**Interactive & HTML Reports:**
+- Full responsive HTML report: [reports/data_quality_report.html](reports/data_quality_report.html)
+- Interactive Plotly charts: [Category Distribution](reports/visualizations/04_category_distribution_interactive.html) | [Complaint Trends](reports/visualizations/06_complaint_trends_interactive.html)
+- Detailed portfolio audit: [reports/final_project_audit.md](reports/final_project_audit.md)
+
+**Analytical Insights:**
+- **BBMP handles 80.5% of cleaned complaints** (`12,914` of `16,038` after unifying *Bruhat Bengaluru Mahanagara Palike* with `BBMP`), followed by `BTP` (`970`) and `BWSSB` (`659`).
+- **Roads & Waste dominate civic demand:** *Mobility - Roads, Footpaths and Infrastructure* (`5,059`) and *Garbage and Unsanitary Practices* (`3,933`) account for `56.1%` of all complaints, followed by *Streetlights* (`1,498` once *Street lighting* is consolidated).
+- **Resolution Backlog:** `54.8%` (`8,795`) of complaints remain `Open`, `30.7%` (`4,928`) are `Resolved`, and `10.3%` (`1,651`) are `On-the-Job`.
+
+---
+
+## 13. Installation and Setup Instructions
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Abhishek-kokkari/Bengaluru-Civic-Data-analytics.git
+cd Bengaluru-Civic-Data-analytics
+
+# 2. Create and activate a virtual environment
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+
+# 3. Install pinned minimum dependencies
+pip install -r requirements.txt
+```
+
+Place the raw dataset at `data/raw/civic_complaints.csv` before executing the pipeline.
+
+---
+
+## 14. How to Execute the Pipeline
+
+```bash
+# Run the complete 14-step cleaning, validation, and reporting pipeline
+python main.py
+
+# Optional: run with a custom configuration file
+python main.py --config path/to/config.yaml
+
+# Run the automated pytest test suite (7 tests)
+python -m pytest -v
+
+# Execute all 5 notebooks sequentially
+python -m nbconvert --to notebook --execute --inplace notebooks/*.ipynb
+```
+
+---
+
+## 15. Project Directory Structure
 
 ```text
-Bengaluru Civic Data analytics/          # (or Bengaluru-Civic-Data-analytics/ on GitHub clone)
+Bengaluru-Civic-Data-analytics/
+├── docs/
+│   ├── project_architecture.png
+│   ├── data_cleaning_workflow.png
+│   └── images/
+│       └── before_after_summary.png
 ├── data/
-│   ├── raw/.gitkeep                     # Place local civic_complaints.csv here (gitignored)
-│   ├── interim/.gitkeep                 # Generated intermediate_processed_data.parquet (gitignored)
-│   ├── cleaned/.gitkeep                 # Generated cleaned_complaints.{csv,parquet} (gitignored)
-│   └── rejected/.gitkeep                # Generated rejected_records.csv (gitignored)
+│   ├── raw/.gitkeep                     # Local raw CSV (gitignored)
+│   ├── interim/.gitkeep                 # Intermediate Parquet snapshot (gitignored)
+│   ├── cleaned/.gitkeep                 # Cleaned CSV & Parquet outputs (gitignored)
+│   └── rejected/.gitkeep                # Rejected exact duplicates CSV (gitignored)
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_exploratory_data_analysis.ipynb
 │   ├── 03_data_quality_assessment.ipynb
 │   ├── 04_cleaning_validation.ipynb
 │   └── 05_before_after_analysis.ipynb
+├── reports/
+│   ├── before/                          # 5 pre-cleaning profiling CSVs
+│   ├── after/                           # 5 post-cleaning profiling & validation CSVs
+│   ├── visualizations/                  # 7 PNG charts + 2 interactive Plotly HTMLs
+│   ├── cleaning_log.csv
+│   ├── rows_dropped_summary.csv
+│   ├── before_after_comparison.csv
+│   ├── data_quality_report.html
+│   └── final_project_audit.md
 ├── src/
 │   ├── __init__.py
 │   ├── config.py
@@ -99,15 +316,6 @@ Bengaluru Civic Data analytics/          # (or Bengaluru-Civic-Data-analytics/ o
 │   ├── validation.py
 │   ├── reporting.py
 │   └── visualization.py
-├── reports/
-│   ├── before/                          # Pre-cleaning profiling CSVs (5 files)
-│   ├── after/                           # Post-cleaning profiling & validation CSVs (5 files)
-│   ├── visualizations/                  # 7 static PNG charts + 2 interactive Plotly HTML charts
-│   ├── cleaning_log.csv
-│   ├── rows_dropped_summary.csv
-│   ├── before_after_comparison.csv
-│   ├── data_quality_report.html
-│   └── final_project_audit.md
 ├── tests/
 │   ├── test_cleaning.py
 │   ├── test_validation.py
@@ -121,140 +329,18 @@ Bengaluru Civic Data analytics/          # (or Bengaluru-Civic-Data-analytics/ o
 
 ---
 
-## 8. Notebook Explanations
+## 16. Key Learnings
 
-1. `notebooks/01_data_understanding.ipynb` — Inspects file metadata, encoding (`cp1252`), head/tail rows, memory footprint (`9.74 MB` in memory), column types, and unique counts.
-2. `notebooks/02_exploratory_data_analysis.ipynb` — Explores numerical distributions (`comment_count` max `115`), complaint categories, agency share, status donut chart, top wards, and monthly/yearly trends.
-3. `notebooks/03_data_quality_assessment.ipynb` — Quantifies missing `'NULL'` tokens (`8,581`), exact and near-duplicates, mixed `M-D-YYYY` / `M/D/YYYY` date inversion testing, category variants (`3,328`), and whitespace/NBSP issues (`34`).
-4. `notebooks/04_cleaning_validation.ipynb` — Executes `src/cleaning.py` and `src/validation.py` step-by-step, displays the quality flag counts and audit log, and verifies all `10/10` validation checks.
-5. `notebooks/05_before_after_analysis.ipynb` — Compares before/after profiling outputs, row reconciliation (`16,071 = 16,038 + 33`), and visual improvements.
-
----
-
-## 9. Cleaning Methodology & Decision Justifications
-
-`main.py` orchestrates a deterministic 14-step workflow invoking `src/cleaning.py` with every transformation recorded in `reports/cleaning_log.csv`:
-
-| Operation | Problem Detected | Action Taken | Justification |
-|---|---|---|---|
-| Encoding Detection | Raw CSV failed strict UTF-8 at byte `0x92` | Auto-detected `cp1252`, normalized outputs to UTF-8 | Prevents `UnicodeDecodeError` and preserves punctuation |
-| Missing Token Normalization | `8,581` literal `'NULL'` cells across 7 columns | Converted `'NULL'` / empty tokens to native `NaN` | Prevents `'NULL'` from polluting category/text aggregations |
-| Exact Deduplication | `33` exact duplicate rows (`59` rows involved) | Kept first occurrence; archived copies to `rejected_records.csv` | Prevents double-counting while maintaining full auditability |
-| Text Normalization | `34` leading/trailing/NBSP (`\xa0`) issues; `2,848` field values with repeated internal spaces/newlines | Trimmed edges, replaced `\xa0`, normalized newlines, collapsed internal spaces | Ensures clean grouping keys (`title`: `758`, `description`: `1,959`, `address`: `103`, `sub_category_title`: `28`) |
-| Lookup Recovery (`150`) | Missing `ward_title` (`32`), `sub_category_title` (`18`), `category_id` (`32`), `category_title` (`32`), `civic_agency_title` (`36` with ID) | Deterministically recovered via verified ID lookups | Zero fabrication; restores missing labels only from verified IDs |
-| Category & Agency Standardization (`3,324`) | `3,328` raw variant cells (`4` removed in exact duplicates; `3,324` post-dedup: `116` agency, `870` category, `2,338` sub-category) | Applied documented `config.yaml` mapping dictionaries | Consolidates fragmented labels (e.g., *Street lighting* -> *Streetlights*) |
-| Unrecoverable Missing Agencies (`616`) | `616` retained rows missing both `civic_agency_id` and title | Assigned explicit `'Unknown'` title; kept `civic_agency_id` as `<NA>` | Preserves valid complaints without inventing agency IDs |
-| Optional Address Missingness | `7,163` retained rows missing optional `address` | Preserved `NaN` and added `is_address_missing` flag | Coordinates and `location` are complete; dropping `44.66%` would cause severe data loss |
-| Date Standardization | `6,405` hyphenated (`M-D-YYYY`) vs `9,666` slash (`M/D/YYYY`) timestamps | Parsed month-first (`dayfirst=False`) to `datetime64` | Verified `0` chronological inversions with month-first vs `79` with day-first |
-| Non-Destructive Flagging | `62` near-duplicate rows (`30` groups), `147` >p99 comment outliers (`max=115`), `8` suspect strings | Added `is_near_duplicate`, `is_comment_outlier`, `is_suspect_text` | Retains legitimate lifecycle updates (e.g., *Re-opened*) and civic hotspots |
-
-### Profiling vs. Cleaning Metric Notes
-
-- **34 Whitespace/NBSP Issues vs. 2,848 Text Normalizations:** `src/profiling.py` (`whitespace_or_nbsp_values = 34`) specifically counts values with **leading/trailing whitespace** or **non-breaking spaces (`\xa0`)**. `normalize_text_columns` in `src/cleaning.py` fixes all `34` of those issues *and* collapses **repeated internal horizontal spaces** and line-ending variations (`\r\n`/`\n`), updating `2,848` cells total (`title`: `758`, `description`: `1,959`, `address`: `103`, `sub_category_title`: `28`).
-- **3,328 Raw Variants vs. 3,324 Standardized Variants:** `3,328` unstandardized category/agency/sub-category values exist in the raw `16,071`-row dataset; `4` of those occur inside the `33` exact duplicate rows removed before standardization, leaving `3,324` post-deduplication variants mapped (`116 + 870 + 2,338`).
-- **58 Pre-Cleaning vs. 62 Post-Cleaning Near-Duplicates:** `src/profiling.py` excludes rows involved in exact-duplicate groups (`~trimmed.duplicated(keep=False)`) when counting near-duplicates; `4` rows overlapped both sets pre-deduplication (`58`), and once the `33` extra copies were removed, all `62` rows across `30` unique `(created_at, title, description)` groups are counted and flagged.
+- **Verify date conventions empirically:** Testing `dayfirst=False` vs `dayfirst=True` against chronological ordering (`0` vs `79` inversions) prevented subtle date corruption across `6,405` hyphenated records.
+- **Avoid blind `dropna()`:** Preserving `7,163` missing optional `address` rows and `616` unmapped `civic_agency_id` rows retained `99.79%` of valid civic reports instead of discarding nearly half the dataset.
+- **Separate exact duplicates from lifecycle updates:** Flagging `62` near-duplicate rows preserved legitimate status transitions (*Resolved* -> *Re-opened*) while eliminating `33` true duplicate rows.
+- **Deterministic lookup recovery beats imputation heuristics:** Restricting title/ID recovery to verified 1-to-1 ID mappings restored `150` missing fields with zero fabrication risk.
 
 ---
 
-## 10. Validation, Testing & Reproducibility
+## 17. Future Enhancements
 
-### Automated Tests vs. Pipeline Validation Checks
-
-- **Automated Software Tests (`python -m pytest -v` — 7 / 7 PASSED):** Unit and integration tests in `tests/` (`test_cleaning.py` [4], `test_validation.py` [2], `test_pipeline.py` [1]) using controlled synthetic fixtures to verify transformations, schema/bounds assertions, and end-to-end rerun stability.
-- **Pipeline Data Validation Checks (`src/validation.py` — 10 / 10 PASSED):** Runtime assertions executed automatically on every `python main.py` run against the real `16,071`-row dataset (`reports/after/validation_summary.csv`):
-  1. `row_reconciliation` (`16071 == 16038 + 33`)
-  2. `no_unexpected_data_loss` (`99.79%` retained, `0.00%` non-duplicate rejections)
-  3. `no_exact_duplicates` (`0`)
-  4. `output_schema_consistent` (all `17` base columns present)
-  5. `critical_fields_non_null` (`0` nulls across critical date/ID/category/geo/status fields)
-  6. `valid_datetime_range` (`datetime64[us]`, `2019-01-01 06:33:00` to `2022-07-31 20:08:00`)
-  7. `numeric_and_geo_bounds` (`lat=[12.7123, 13.1828]`, `lon=[77.4309, 77.8094]`, `comment_count >= 0`)
-  8. `approved_status_values` (subset of approved status taxonomy)
-  9. `categories_standardized` (`0` unmapped variant labels remaining)
-  10. `no_whitespace_or_nbsp` (`0` leading/trailing/NBSP issues remaining)
-
-### Reproducibility Process
-
-Running `python main.py` twice consecutively overwrites all outputs deterministically (no append-mode drift). Across two verified runs, all deterministic CSV and Parquet outputs (`data/interim/intermediate_processed_data.parquet`, `data/cleaned/cleaned_complaints.{csv,parquet}`, `data/rejected/rejected_records.csv`, `reports/before/*.csv`, `reports/after/*.csv`, `reports/rows_dropped_summary.csv`, `reports/before_after_comparison.csv`) produced identical SHA-256 hashes, `reports/cleaning_log.csv` remained identical excluding the UTC execution `timestamp` column, and `data/raw/civic_complaints.csv` remained unmodified.
-
----
-
-## 11. Output Reports
-
-- `reports/before/` & `reports/after/` — `data_overview.csv`, `missing_values.csv`, `duplicate_analysis.csv`, `data_quality_summary.csv`, `category_analysis.csv` (before), and `validation_summary.csv` (after).
-- `reports/cleaning_log.csv` — Timestamped audit trail of every cleaning operation (`27` logged operations).
-- `reports/rows_dropped_summary.csv` — Non-overlapping row reconciliation breakdown.
-- `reports/before_after_comparison.csv` — Side-by-side before/after comparison table.
-- `reports/data_quality_report.html` — White-themed responsive HTML dashboard.
-- `reports/visualizations/` — 7 PNG diagnostic charts + 2 interactive Plotly HTML charts.
-- `reports/final_project_audit.md` — Comprehensive portfolio readiness audit report.
-
----
-
-## 12. Installation & Execution Instructions
-
-### Setup
-
-```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Ensure the raw CSV is located at `data/raw/civic_complaints.csv` (see Section 4).
-
-### Run the Full Pipeline (Single Command)
-
-```bash
-python main.py
-# Optional custom config:
-# python main.py --config path/to/config.yaml
-```
-
-### Run Automated Tests
-
-```bash
-python -m pytest -v
-```
-
-### Execute All Five Notebooks
-
-```bash
-python -m nbconvert --to notebook --execute --inplace notebooks/*.ipynb
-```
-
----
-
-## 13. Actual Before-and-After Results
-
-| Metric | Before | After |
-|---|---:|---:|
-| Total rows | 16,071 | 16,038 |
-| Total columns | 17 | 21 |
-| Missing values (across original 17 columns) | 8,581 | 7,779 *(7,163 `address` + 616 `civic_agency_id`)* |
-| Exact duplicate rows | 33 | 0 |
-| Invalid / out-of-range records | 0 | 0 |
-| Mixed date format rows | 6,405 | 0 |
-| Inconsistent category/agency variants | 3,328 | 0 |
-| Category/lookup values standardized or recovered | 0 | 4,090 *(150 recovered + 3,324 mapped + 616 `Unknown`)* |
-| Retained records | 16,071 | 16,038 (99.79%) |
-| Rejected records | 0 | 33 (0.21%) |
-| Pipeline validation checks | — | **10 / 10 PASSED** |
-| Automated `pytest` suite | — | **7 / 7 PASSED** |
-
----
-
-## 14. Limitations
-
-- The raw source dataset lacks a unique primary-key `complaint_id`, so near-duplicate detection relies on `(created_at, title, description)`.
-- Historical resolution timestamps (`resolved_at`) are not present in the source schema, so turnaround-time SLA analysis cannot be computed from this extract alone.
-- Some semantic sub-categories share legacy IDs in the source portal (12 `sub_category_id` values map to multiple titles), so missing label recovery is intentionally restricted to unambiguous 1-to-1 ID mappings.
-
----
-
-## 15. Future Enhancements
-
-- Add fuzzy deduplication or NLP clustering on `title` + `description` to link repeat citizen reports across days.
-- Integrate BBMP ward boundary GeoJSON polygons for spatial choropleth mapping.
-- Add a GitHub Actions workflow (`.github/workflows/ci.yml`) running `python -m pytest -v` on every push.
+- **GitHub Actions CI:** Automate `python -m pytest -v` on every pull request and commit.
+- **Ward-Level Spatial Mapping:** Join `ward_id` against official BBMP ward GeoJSON boundaries for choropleth hotspot maps.
+- **Fuzzy / NLP Duplicate Clustering:** Detect repeat citizen submissions across different timestamps using text similarity on `title` + `description`.
+- **SLA & Turnaround Analytics:** Integrate complaint closure timestamps (`resolved_at`) if exposed in future portal extracts.
